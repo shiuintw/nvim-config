@@ -99,7 +99,7 @@ do
   vim.g.maplocalleader = ' '
 
   -- Set to true if you have a Nerd Font installed and selected in the terminal
-  vim.g.have_nerd_font = false
+  vim.g.have_nerd_font = true
 
   -- [[ Setting options ]]
   --  See `:help vim.o`
@@ -733,7 +733,38 @@ do
   --  See `:help lsp-config` for information about keys and how to configure
   ---@type table<string, vim.lsp.Config>
   local servers = {
-    -- clangd = {},
+    clangd = {
+      -- Read system include paths from the RISC-V cross compilers in /opt
+      cmd = { 'clangd', '--query-driver=/opt/riscv-*/bin/riscv32-unknown-elf-*' },
+    },
+    -- Verilog / SystemVerilog
+    -- verible's default lint ruleset is mostly SystemVerilog style rules, which flood plain
+    -- Verilog with warnings. Turn the style-only ones off and keep the checks that catch real
+    -- bugs: syntax errors, case-missing-default (latches), undersized/truncated literals, ...
+    verible = {
+      cmd = {
+        'verible-verilog-ls',
+        -- Neovim 0.12 already pulls diagnostics; also pushing them made every warning show twice
+        '--push_diagnostic_notifications=false',
+        '--rules=' .. table.concat({
+          '-no-trailing-spaces',
+          '-no-tabs',
+          '-line-length',
+          '-posix-eof',
+          '-parameter-name-style',
+          '-generate-label-prefix',
+          '-module-filename', -- labs often put several modules in one file
+          '-packed-dimensions-range-ordering', -- [0:N-1] is used on purpose, e.g. string ROMs
+          '-unpacked-dimensions-range-ordering',
+          -- SystemVerilog-only suggestions that don't apply to Verilog-2001:
+          '-always-comb', -- always_comb instead of always @*
+          '-explicit-parameter-storage-type', -- parameter int X = ...
+          '-explicit-function-lifetime', -- function automatic
+          '-explicit-function-task-parameter-type',
+        }, ','),
+      },
+    },
+    pylsp = {}, -- Python (pyright would need Node.js)
     -- gopls = {},
     -- pyright = {},
     -- tsc = {},
@@ -1018,7 +1049,7 @@ do
   -- require 'kickstart.plugins.indent_line'
   -- require 'kickstart.plugins.lint'
   -- require 'kickstart.plugins.autopairs'
-  -- require 'kickstart.plugins.neo-tree'
+  require 'kickstart.plugins.neo-tree'
 
   -- NOTE: You can add your own plugins, configuration, etc. in `lua/custom/plugins/*.lua`.
   --

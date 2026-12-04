@@ -10,6 +10,16 @@ vim.pack.add {
 vim.keymap.set('n', '\\', '<Cmd>Neotree reveal<CR>', { desc = 'NeoTree reveal', silent = true })
 
 require('neo-tree').setup {
+  default_component_configs = {
+    git_status = {
+      symbols = {
+        -- The defaults (✚ and ✖) are not in JetBrains Mono Nerd Font, so Windows Terminal draws
+        -- them from a fallback emoji font and they come out broken. Use Nerd Font glyphs instead.
+        added = '\u{f457}', -- nf-oct-diff_added
+        deleted = '\u{f458}', -- nf-oct-diff_removed
+      },
+    },
+  },
   filesystem = {
     window = {
       mappings = {
