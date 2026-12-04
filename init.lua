@@ -251,6 +251,47 @@ do
     group = vim.api.nvim_create_augroup('kickstart-highlight-yank', { clear = true }),
     callback = function() vim.hl.on_yank() end,
   })
+
+  -- Ask before opening huge files (e.g. disk images): nvim reads the whole file into memory and freezes.
+  local max_file_size = 50 * 1024 * 1024 -- 50 MB
+  local large_file_group = vim.api.nvim_create_augroup('kickstart-large-file', { clear = true })
+
+  -- BufReadPre can't stop a read, so instead give each big file's buffer its own BufReadCmd:
+  -- that replaces nvim's read, and only after asking do we really load it (or throw it away).
+  local function guard_large_file(buf)
+    local path = vim.api.nvim_buf_get_name(buf)
+    local stat = path ~= '' and vim.uv.fs_stat(path)
+    if not stat or stat.type ~= 'file' or stat.size <= max_file_size then return end
+
+    vim.api.nvim_create_autocmd('BufReadCmd', {
+      group = large_file_group,
+      buffer = buf,
+      once = true,
+      callback = function()
+        local msg = ('%s is %.0f MB. Open it anyway?'):format(vim.fs.basename(path), stat.size / 1024 / 1024)
+        local open = vim.fn.confirm(msg, '&Yes\n&No', 2) == 1
+        vim.schedule(function()
+          if not vim.api.nvim_buf_is_valid(buf) then return end
+          if open then
+            vim.api.nvim_buf_call(buf, function() vim.cmd.edit() end) -- the guard is gone, so this is a normal read
+          else
+            vim.api.nvim_buf_delete(buf, { force = true })
+            vim.notify('Not opened: ' .. path)
+          end
+        end)
+      end,
+    })
+  end
+
+  vim.api.nvim_create_autocmd('BufNew', {
+    desc = 'Ask before opening files larger than 50 MB',
+    group = large_file_group,
+    callback = function(args) guard_large_file(args.buf) end,
+  })
+  -- Files given on the command line (`nvim big.img`) got their buffers before this config ran
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if not vim.api.nvim_buf_is_loaded(buf) then guard_large_file(buf) end
+  end
 end
 
 -- ============================================================
