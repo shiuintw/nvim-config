@@ -17,6 +17,9 @@ require('neo-tree').setup {
         -- them from a fallback emoji font and they come out broken. Use Nerd Font glyphs instead.
         added = '\u{f457}', -- nf-oct-diff_added
         deleted = '\u{f458}', -- nf-oct-diff_removed
+        -- The default unstaged symbol is an empty checkbox (nf-md-checkbox_blank_outline), which
+        -- looks just like the box a terminal draws for a missing glyph. Use a pencil instead.
+        unstaged = '\u{f448}', -- nf-oct-pencil
       },
     },
   },
