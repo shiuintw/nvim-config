@@ -252,6 +252,41 @@ do
     callback = function() vim.hl.on_yank() end,
   })
 
+  -- Open PDFs in zathura (a GUI viewer with vim keys; on WSL its window comes up through WSLg)
+  -- instead of reading them into a buffer. Only when zathura and a display are there; otherwise
+  -- PDFs open as before.
+  local open_pdfs_in_zathura = vim.fn.executable 'zathura' == 1 and (vim.env.DISPLAY or vim.env.WAYLAND_DISPLAY) ~= nil
+  if open_pdfs_in_zathura then
+    vim.api.nvim_create_autocmd('BufReadCmd', {
+      desc = 'Open PDFs in zathura',
+      group = vim.api.nvim_create_augroup('custom-pdf-viewer', { clear = true }),
+      pattern = { '*.pdf', '*.PDF' },
+      callback = function(args)
+        -- detach: zathura keeps running after nvim quits. stdout/stderr = false: its output goes
+        -- nowhere, rather than into a pipe that closes (and kills zathura) when nvim quits.
+        vim.system({ 'zathura', args.match }, { detach = true, stdout = false, stderr = false })
+
+        -- There is nothing to edit here, so put the previous file back in the window and drop the
+        -- empty buffer. (Wiping it directly would close the window if another one, e.g. neo-tree, is open.)
+        local buf = args.buf
+        vim.schedule(function()
+          if not vim.api.nvim_buf_is_valid(buf) then return end
+          for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+            vim.api.nvim_win_call(win, function()
+              local alt = vim.fn.bufnr '#'
+              if alt > 0 and alt ~= buf and vim.bo[alt].buflisted then
+                vim.cmd.buffer(alt)
+              else
+                vim.cmd.enew()
+              end
+            end)
+          end
+          vim.api.nvim_buf_delete(buf, { force = true })
+        end)
+      end,
+    })
+  end
+
   -- Ask before opening huge files (e.g. disk images): nvim reads the whole file into memory and freezes.
   local max_file_size = 50 * 1024 * 1024 -- 50 MB
   local large_file_group = vim.api.nvim_create_augroup('kickstart-large-file', { clear = true })
@@ -262,6 +297,7 @@ do
     local path = vim.api.nvim_buf_get_name(buf)
     local stat = path ~= '' and vim.uv.fs_stat(path)
     if not stat or stat.type ~= 'file' or stat.size <= max_file_size then return end
+    if open_pdfs_in_zathura and path:lower():match '%.pdf$' then return end -- nvim never reads these
 
     vim.api.nvim_create_autocmd('BufReadCmd', {
       group = large_file_group,
