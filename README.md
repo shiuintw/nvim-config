@@ -1,3 +1,96 @@
+# nvim-config
+
+My Neovim config, based on [kickstart.nvim](https://github.com/nvim-lua/kickstart.nvim).
+I use it on **Windows 11 + WSL2 (Ubuntu 24.04) + Windows Terminal**.
+Everything below the line is kickstart's original README.
+
+## Setting up a new machine
+
+### 1. Windows: install a Nerd Font
+
+1. Download [JetBrainsMono.zip](https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.zip),
+   unzip it, select all the `JetBrainsMonoNLNerdFontMono-*.ttf` files, right-click and choose Install.
+2. In Windows Terminal, go to Settings → Ubuntu profile → Appearance → Font face and pick
+   **JetBrainsMonoNL Nerd Font Mono**.
+
+Without a Nerd Font, the icons in neo-tree and the statusline show up as boxes.
+
+### 2. WSL: install apt packages
+
+```sh
+sudo apt update
+sudo apt install git curl unzip build-essential ripgrep fd-find python3-venv \
+                 zathura zathura-pdf-poppler
+```
+
+- `build-essential` (`make`, `gcc`): builds telescope-fzf-native and the treesitter parsers
+- `python3-venv`: Mason needs it to install `pylsp`
+- `zathura`, `zathura-pdf-poppler`: for opening PDFs; leave them out if you don't need that
+
+### 3. WSL: install Neovim and other tools
+
+This config needs Neovim **0.12 or newer**, because plugins are managed with the built-in `vim.pack`.
+The tools below go into `/opt` and `~/.local/bin`. Ubuntu adds `~/.local/bin` to PATH when you log
+in, but only if the folder already exists, so if you just created it, open a new terminal afterwards.
+
+```sh
+mkdir -p ~/.local/bin && cd /tmp
+
+# Neovim
+curl -LO https://github.com/neovim/neovim/releases/download/v0.12.5/nvim-linux-x86_64.tar.gz
+sudo tar -C /opt -xzf nvim-linux-x86_64.tar.gz
+sudo mv /opt/nvim-linux-x86_64 /opt/nvim-0.12.5
+ln -sf /opt/nvim-0.12.5/bin/nvim ~/.local/bin/nvim
+
+# tree-sitter CLI: nvim-treesitter uses it to build parsers
+curl -L https://github.com/tree-sitter/tree-sitter/releases/download/v0.27.0/tree-sitter-linux-x64.gz \
+  | gunzip > ~/.local/bin/tree-sitter
+chmod +x ~/.local/bin/tree-sitter
+
+# win32yank: shares nvim's clipboard with Windows
+curl -LO https://github.com/equalsraf/win32yank/releases/download/v0.1.1/win32yank-x64.zip
+unzip -o win32yank-x64.zip win32yank.exe -d ~/.local/bin
+chmod +x ~/.local/bin/win32yank.exe
+```
+
+### 4. Clone the config and start nvim
+
+```sh
+git clone https://github.com/shiuintw/nvim-config.git ~/.config/nvim
+git -C ~/.config/nvim remote add upstream https://github.com/nvim-lua/kickstart.nvim.git
+nvim
+```
+
+The first time nvim starts, it:
+
+- downloads every plugin at the version pinned in `nvim-pack-lock.json`
+- has Mason install the LSP servers and formatter: `clangd`, `verible`, `pylsp`,
+  `lua-language-server` and `stylua`
+
+When that's done, restart nvim and run `:checkhealth` to make sure nothing is missing.
+
+## What's different from kickstart
+
+| What | Details |
+| :- | :- |
+| Nerd Font | `vim.g.have_nerd_font = true` |
+| neo-tree | `\` toggles the file tree. Git symbols use glyphs that exist in JetBrains Mono Nerd Font; unstaged files show a pencil |
+| C / RISC-V | `clangd` reads include paths from `/opt/riscv-*/bin/riscv32-unknown-elf-*`. It still works without a RISC-V toolchain, but won't find the cross-compiler headers |
+| Verilog | `verible`, with the style-only lint rules turned off |
+| Python | `pylsp`, which doesn't need Node.js |
+| Large files | Asks before opening anything over 50 MB, so opening a disk image by mistake doesn't freeze nvim |
+| PDF | Opens in a separate zathura window (through WSLg on WSL). Without zathura or a display, PDFs open as normal files, as before |
+| Plugin versions | `nvim-pack-lock.json` is tracked, so every machine gets the same plugin versions |
+
+zathura uses vim-like keys: `j`/`k` to scroll, `/` to search, `+`/`-` to zoom, `q` to quit.
+
+## Maintenance
+
+- Update plugins: `:lua vim.pack.update()`, check the result, then commit `nvim-pack-lock.json`
+- Pull in kickstart changes: `git fetch upstream && git merge upstream/master`
+
+---
+
 # kickstart.nvim
 
 ## Introduction
