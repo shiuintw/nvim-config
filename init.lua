@@ -503,8 +503,11 @@ do
   vim.pack.add { gh 'folke/tokyonight.nvim' }
   ---@diagnostic disable-next-line: missing-fields
   require('tokyonight').setup {
+    transparent = true, -- Let the terminal's background (color + opacity) show through
     styles = {
       comments = { italic = false }, -- Disable italics in comments
+      sidebars = 'transparent', -- e.g. neo-tree
+      floats = 'transparent', -- e.g. hover docs, Telescope
     },
   }
 
